@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Titanic Survival Simulation</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #0b1325;
+            color: #e2e8f0;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        #game-container {
+            background-color: #1c2541;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            max-width: 600px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+        h1 {
+            color: #48cae4;
+            margin-top: 0;
+            font-size: 24px;
+            border-bottom: 2px solid #3a506b;
+            padding-bottom: 10px;
+        }
+        #status-bar {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            background-color: #0b1325;
+            padding: 10px;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+        .status-item span {
+            font-weight: bold;
+            color: #00b4d8;
+        }
+        #story-text {
+            font-size: 16px;
+            line-height: 1.6;
+            margin-bottom: 25px;
+            min-height: 100px;
+        }
+        .choice-btn {
+            display: block;
+            width: 100%;
+            background-color: #3a506b;
+            color: #fff;
+            border: none;
+            padding: 12px 15px;
+            margin-bottom: 10px;
+            border-radius: 6px;
+            font-size: 15px;
+            cursor: pointer;
+            text-align: left;
+            transition: background 0.2s ease;
+        }
+        .choice-btn:hover {
+            background-color: #5bc0be;
+            color: #0b1325;
+        }
+        #restart-btn {
+            background-color: #e63946;
+            color: white;
+            text-align: center;
+        }
+        #restart-btn:hover {
+            background-color: #ff4d6d;
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <h1>Titanic: Escape the Deep</h1>
+    
+    <div id="status-bar">
+        <div class="status-item">Time: <span id="time-display">11:40 PM</span></div>
+        <div class="status-item">Deck: <span id="deck-display">F-Deck</span></div>
+    </div>
+
+    <div id="story-text">Loading your story...</div>
+    <div id="choices-container"></div>
+</div>
+
+<script>
+    const storyNodes = {
+        start: {
+            text: "April 14, 1912. You are a third-class passenger asleep in your cabin deep on F-Deck. Suddenly, a violent shudder wakes you. Dust falls from the ceiling. The engines grind to a halt. What do you do?",
+            time: "11:42 PM",
+            deck: "F-Deck",
+            choices: [
+                { text: "Stay in bed and try to go back to sleep.", target: "stay_bed" },
+                { text: "Grab your coat and go out into the corridor to investigate.", target: "investigate_corridor" }
+            ]
+        },
+        stay_bed: {
+            text: "You try to sleep, but freezing water begins pouring under your cabin door. By the time you realize the danger, the corridor is flooded, trapping you inside.",
+            time: "12:15 AM",
+            deck: "F-Deck",
+            choices: [
+                { text: "❌ GAME OVER (Drowned) - Try Again", target: "start" }
+            ]
+        },
+        investigate_corridor: {
+            text: "The corridor is filled with confused passengers and stewards claiming nothing is wrong. However, you notice water pooling at the far end of the hallway. Crew members are blocking the main third-class exit gate.",
+            time: "12:05 AM",
+            deck: "E-Deck",
+            choices: [
+                { text: "Argue with the crew to let everyone through the main gate.", target: "argue_gate" },
+                { text: "Look for an alternative route up via the crew stairs.", target: "crew_stairs" }
+            ]
+        },
+        argue_gate: {
+            text: "You lose precious time arguing at the locked gate. The crowd panics as water rises rapidly behind you. You are swept away in the crush.",
+            time: "12:30 AM",
+            deck: "E-Deck",
+            choices: [
+                { text: "❌ GAME OVER (Trapped) - Try Again", target: "start" }
+            ]
+        },
+        crew_stairs: {
+            text: "You slip through an unmarked crew door and find a narrow ladder layout. You climb rapidly, bypassing the locked gates, and burst out onto the First Class B-Deck. The luxury here contrasts sharply with the chaos below.",
+            time: "12:45 AM",
+            deck: "B-Deck",
+            choices: [
+                { text: "Search the nearby empty staterooms for a life jacket.", target: "find_jacket" },
+                { text: "Rush immediately up to the open Boat Deck.", target: "boat_deck_no_jacket" }
+            ]
+        },
+        find_jacket: {
+            text: "You find a life jacket inside a wardrobe. You strap it on tightly. Outside, you hear the muffled sounds of distress fireworks exploding in the night sky. You proceed up to the Boat Deck.",
+            time: "1:15 AM",
+            deck: "Boat Deck",
+            choices: [
+                { text: "Try to board Lifeboat 15, which is currently being lowered.", target: "board_boat_jacket" },
+                { text: "Head toward the stern (back of the ship) as the bow sinks.", target: "stern_jacket" }
+            ]
+        },
+        boat_deck_no_jacket: {
+            text: "You reach the Boat Deck without a life jacket. Crew members are strictly enforcing 'women and children first' at gunpoint. Lifeboats are leaving half-empty.",
+            time: "1:20 AM",
+            deck: "Boat Deck",
+            choices: [
+                { text: "Try to sneak into a lowering lifeboat anyway.", target: "sneak_boat" },
+                { text: "Run toward the stern as the ship's angle steepens.", target: "stern_no_jacket" }
+            ]
+        },
+        sneak_boat: {
+            text: "An officer spots you trying to jump into the boat. He fires a warning shot, loses his footing in the panic, and you are pushed backward over the side into the freezing water without support.",
+            time: "1:45 AM",
+            deck: "Ocean",
+            choices: [
+                { text: "❌ GAME OVER (Hypothermia) - Try Again", target: "start" }
+            ]
+        },
+        board_boat_jacket: {
+            text: "You help a mother and child into Lifeboat 15. The officer in charge notices your assistance and pulls you into the boat to help row just as it lowers away into the dark ocean.",
+            time: "1:55 AM",
+            deck: "Lifeboat 15",
+            choices: [
+                { text: "🎉 SURVIVED! Watch the Titanic sink from safety. Play Again?", target: "start" }
+            ]
+        },
+        stern_jacket: {
+            text: "You scramble to the stern as the ship tilts massively. The lights flicker out. The hull cracks in half with a deafening roar. You plunge into the freezing Atlantic, but your life jacket keeps you afloat until Lifeboat 14 returns to rescue you.",
+            time: "2:20 AM",
+            deck: "Ocean",
+            choices: [
+                { text: "🎉 SURVIVED! You were pulled from the freezing water. Play Again?", target: "start" }
+            ]
+        },
+        stern_no_jacket: {
+            text: "You reach the stern, but without a life jacket, you cannot stay afloat in the chaotic churn when the ship goes under. The freezing water claims you within minutes.",
+            time: "2:25 AM",
+            deck: "Ocean",
+            choices: [
+                { text: "❌ GAME OVER (Hypothermia) - Try Again", target: "start" }
+            ]
+        }
+    };
+
+    function loadNode(nodeId) {
+        const node = storyNodes[nodeId];
+        
+        document.getElementById('story-text').innerText = node.text;
+        document.getElementById('time-display').innerText = node.time;
+        document.getElementById('deck-display').innerText = node.deck;
+        
+        const choicesContainer = document.getElementById('choices-container');
+        choicesContainer.innerHTML = '';
+        
+        node.choices.forEach(choice => {
+            const button = document.createElement('button');
+            button.innerText = choice.text;
+            button.classList.add('choice-btn');
+            
+            if(choice.text.includes('GAME OVER') || choice.text.includes('SURVIVED')) {
+                button.id = 'restart-btn';
+            }
+            
+            button.addEventListener('click', () => loadNode(choice.target));
+            choicesContainer.appendChild(button);
+        });
+    }
+
+    // Initialize game
+    loadNode('start');
+</script>
+
+</body>
+</html>
